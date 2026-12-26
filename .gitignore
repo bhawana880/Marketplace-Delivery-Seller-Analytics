@@ -1,0 +1,5 @@
+data/
+*.db
+results/
+__pycache__/
+STUDY_NOTES.md

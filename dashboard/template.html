@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketplace Delivery & Seller Analytics</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666; --grid: #e7e7e7;
+  --s1: #257de0; --s2: #f47230; --mute: #b9c0c8; --hover: rgba(0,0,0,.045);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030;
+    --s1: #338ced; --s2: #e76624; --mute: #565c63; --hover: rgba(255,255,255,.06);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030;
+  --s1: #338ced; --s2: #e76624; --mute: #565c63; --hover: rgba(255,255,255,.06);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 40px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0; }
+h2 { font-size: 15px; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.sub { color: var(--ink-2); }
+button, select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--grid);
+  border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+nav { display: flex; gap: 20px; margin: 18px 0 14px; border-bottom: 1px solid var(--grid); }
+nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 0; color: var(--ink-2); }
+nav button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+.filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 14px; }
+.filters label { color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+.tile, .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.tile b { display: block; font-size: 28px; font-weight: 600; line-height: 1.25; }
+.tile span { color: var(--ink-2); font-size: 13px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wide { grid-column: 1 / -1; }
+.card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 8px; }
+.card-head p { color: var(--ink-2); font-size: 13px; }
+.card-head button { font-size: 12px; padding: 3px 8px; color: var(--ink-2); flex: none; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--ink-2); font-size: 12px; }
+svg text.val { fill: var(--ink); }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.scroll { overflow: auto; max-height: 430px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { position: sticky; top: 0; background: var(--surface); color: var(--ink-2); font-weight: 600; }
+th button { border: 0; background: none; padding: 0; color: inherit; font-weight: inherit; }
+tbody tr:hover { background: var(--hover); }
+.empty { color: var(--ink-2); padding: 40px 0; text-align: center; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--grid);
+  border-radius: 6px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.16); display: none; z-index: 5; max-width: 280px; }
+#tip b { display: block; }
+footer { color: var(--ink-2); font-size: 13px; margin-top: 18px; max-width: 95ch; }
+[hidden] { display: none !important; }
+@media (max-width: 820px) { .tiles { grid-template-columns: 1fr 1fr; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>Marketplace Delivery & Seller Analytics</h1>
+    <p class="sub">Olist, a Brazilian online marketplace. Orders from September 2016 to October 2018.</p>
+  </div>
+  <button id="theme">Dark mode</button>
+</header>
+<nav role="tablist">
+  <button role="tab" data-page="delivery" aria-selected="true">Delivery and reviews</button>
+  <button role="tab" data-page="sellers" aria-selected="false">Sellers</button>
+</nav>
+
+<section id="delivery">
+  <div class="filters">
+    <label>Year ordered <select id="year"><option value="">All</option><option>2017</option><option>2018</option></select></label>
+    <label>Customer state <select id="state"><option value="">All</option></select></label>
+    <button data-reset="delivery">Reset</button>
+  </div>
+  <div class="tiles" id="t1"></div>
+  <div class="grid">
+    <div class="card wide" id="c-month"></div>
+    <div class="card" id="c-score"></div>
+    <div class="card" id="c-state"></div>
+  </div>
+</section>
+
+<section id="sellers" hidden>
+  <div class="filters">
+    <label>Seller state <select id="sstate"><option value="">All</option></select></label>
+    <label>Seller size <select id="minorders"><option value="1">All sellers</option><option value="10">10 orders or more</option><option value="50">50 orders or more</option><option value="100">100 orders or more</option></select></label>
+    <button data-reset="sellers">Reset</button>
+  </div>
+  <div class="tiles" id="t2"></div>
+  <div class="grid">
+    <div class="card" id="c-curve"></div>
+    <div class="card" id="c-hand"></div>
+    <div class="card wide" id="c-table"></div>
+  </div>
+</section>
+
+<footer>An order is late when it arrives on a later date than the one promised. Only delivered orders with a delivery date
+are counted. An order with two sellers counts once for each seller on the Sellers page. The data shows what happened together,
+not what caused what. Data: Brazilian E-Commerce Public Dataset by Olist (Kaggle, CC BY-NC-SA 4.0).</footer>
+</main>
+<div id="tip" role="status"></div>
+
+<script>
+const DATA = /*DATA*/;
+const $ = id => document.getElementById(id);
+const num = n => Math.round(n).toLocaleString("en-US");
+const pct = (a, b, d = 1) => b ? (100 * a / b).toFixed(d) + "%" : "–";
+const sum = (list, f) => list.reduce((t, x) => t + f(x), 0);
+const GROUPS = ["On time", "1–3 days", "4–7 days", "8–14 days", "15+ days"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const monthName = m => MONTHS[+m.slice(5) - 1] + " " + m.slice(0, 4);
+const MIN_MONTH = 30, MIN_STATE = 300;
+const asTable = new Set();
+
+// ---------- small helpers ----------
+const tip = $("tip");
+function showTip(x, y, title, lines) {
+  tip.innerHTML = "<b>" + title + "</b>" + lines.map(l => "<div>" + l + "</div>").join("");
+  tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - w - 8)) + "px";
+  tip.style.top = (y + h + 22 > innerHeight ? y - h - 12 : y + 14) + "px";
+}
+const hideTip = () => tip.style.display = "none";
+
+function tableHtml(head, rows) {
+  return '<div class="scroll"><table><thead><tr>' + head.map(h => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + r.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+}
+
+// Draws a card with a title, a chart and a "Show table" button
+function card(id, title, note, draw, head, rows) {
+  const el = $(id), table = asTable.has(id);
+  el.innerHTML = '<div class="card-head"><div><h2>' + title + "</h2><p>" + note + "</p></div><button>" +
+    (table ? "Show chart" : "Show table") + '</button></div><div class="body"></div>';
+  el.querySelector("button").onclick = () => { table ? asTable.delete(id) : asTable.add(id); render(); el.querySelector("button").focus(); };
+  const body = el.querySelector(".body");
+  if (!rows.length) body.innerHTML = '<div class="empty">Not enough orders for this selection.</div>';
+  else if (table) body.innerHTML = tableHtml(head, rows);
+  else draw(body, el.clientWidth - 34);
+}
+
+function tiles(id, list) {
+  $(id).innerHTML = list.map(t => '<div class="tile"><span>' + t[0] + "</span><b>" + t[1] + "</b><span>" + t[2] + "</span></div>").join("");
+}
+
+// Round the top of the axis up so that every grid line is a round number
+function niceMax(v) { const s = tickStep(v); return Math.min(100, Math.ceil(v / s) * s) || s; }
+function tickStep(v) { return [.5, 1, 2, 5, 10, 20, 25].find(s => v / s <= 5) || 25; }
+
+// Horizontal bars. items: {name, value, label, tip, on}
+function hbars(body, W, items, max, left, rowH = 26) {
+  const right = 58, w = W - left - right, H = items.length * rowH;
+  const thick = Math.min(16, rowH - 6);
+  body.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">` +
+    `<line x1="${left}" x2="${left}" y1="0" y2="${H}" stroke="var(--grid)"/>` + items.map((d, i) => {
+      const y = i * rowH + (rowH - thick) / 2, len = Math.max(2, w * d.value / max), r = Math.min(4, len);
+      return `<g data-i="${i}" tabindex="0" aria-label="${d.name}: ${d.label}"><rect x="0" y="${i * rowH}" width="${W}" height="${rowH}" fill="transparent"/>` +
+        `<path d="M${left} ${y}h${len - r}q${r} 0 ${r} ${r}v${thick - 2 * r}q0 ${r} ${-r} ${r}h${-(len - r)}z" fill="var(${d.on === false ? "--mute" : "--s1"})"/>` +
+        `<text x="${left - 8}" y="${y + thick / 2 + 4}" text-anchor="end">${d.name}</text>` +
+        `<text class="val" x="${left + len + 6}" y="${y + thick / 2 + 4}">${d.label}</text></g>`;
+    }).join("") + "</svg>";
+  body.querySelectorAll("g").forEach(g => {
+    const d = items[g.dataset.i];
+    g.onpointermove = e => showTip(e.clientX, e.clientY, d.name, d.tip);
+    g.onfocus = () => { const b = g.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top, d.name, d.tip); };
+    g.onpointerleave = g.onblur = hideTip;
+  });
+}
+
+// Line chart. series: {color, points:[y or null]}; ticks: [[index, text]]
+function lines(body, W, H, n, series, max, ticks, yText, tipFor) {
+  const L = 40, R = 14, T = 12, B = 26, w = W - L - R, h = H - T - B;
+  const X = i => L + (n > 1 ? w * i / (n - 1) : w / 2), Y = v => T + h * (1 - v / max);
+  const steps = Array.from({ length: Math.round(max / tickStep(max)) + 1 }, (_, i) => i * tickStep(max));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0">` +
+    steps.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${yText(v)}</text>`).join("") +
+    ticks.map(t => `<text x="${X(t[0])}" y="${H - 6}" text-anchor="middle">${t[1]}</text>`).join("");
+  for (const s of series) {
+    let path = "", pen = false;
+    s.points.forEach((v, i) => {
+      if (v == null) { pen = false; return; }
+      path += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1);
+      if (!pen && s.points[i + 1] == null) svg += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="var(${s.color})"/>`;
+      pen = true;
+    });
+    svg += `<path d="${path}" fill="none" stroke="var(${s.color})" stroke-width="2" stroke-linejoin="round"/>`;
+    (s.labels || []).forEach(i => svg += `<circle cx="${X(i)}" cy="${Y(s.points[i])}" r="4" fill="var(${s.color})" stroke="var(--surface)" stroke-width="2"/>` +
+      `<text class="val" x="${X(i)}" y="${Y(s.points[i]) - 10}" text-anchor="middle">${s.points[i].toFixed(1)}%</text>`);
+  }
+  svg += '<g class="cross"></g></svg>';
+  body.insertAdjacentHTML("beforeend", svg);
+  const el = body.querySelector("svg"), cross = el.querySelector(".cross");
+  let at = n - 1;
+  const show = (i, x, y) => {
+    at = i;
+    cross.innerHTML = `<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${T + h}" stroke="var(--ink-2)"/>` +
+      series.filter(s => s.points[i] != null).map(s => `<circle cx="${X(i)}" cy="${Y(s.points[i])}" r="4.5" fill="var(${s.color})" stroke="var(--surface)" stroke-width="2"/>`).join("");
+    showTip(x, y, ...tipFor(i));
+  };
+  const off = () => { cross.innerHTML = ""; hideTip(); };
+  el.onpointermove = e => {
+    const b = el.getBoundingClientRect(), x = (e.clientX - b.left) * W / b.width;
+    show(Math.max(0, Math.min(n - 1, Math.round((x - L) / w * (n - 1)))), e.clientX, e.clientY);
+  };
+  el.onpointerleave = el.onblur = off;
+  el.onkeydown = e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const b = el.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, at + step));
+    show(i, b.left + X(i) * b.width / W, b.top + 20);
+  };
+}
+
+// ---------- page 1 ----------
+// cube row: month, state, delay group, orders, reviewed, score total, scored 2 or less, days late
+function total(rows) {
+  const late = rows.filter(r => r[2] > 0);
+  return { orders: sum(rows, r => r[3]), late: sum(late, r => r[3]), days: sum(late, r => r[7]) };
+}
+function score(rows) {
+  const n = sum(rows, r => r[4]);
+  return { n, avg: n ? sum(rows, r => r[5]) / n : null, low: sum(rows, r => r[6]) };
+}
+function groupBy(rows, i) {
+  const out = new Map();
+  rows.forEach(r => out.has(r[i]) ? out.get(r[i]).push(r) : out.set(r[i], [r]));
+  return out;
+}
+
+function renderDelivery() {
+  const year = $("year").value, state = $("state").value;
+  const inYear = r => !year || r[0].startsWith(year), inState = r => !state || r[1] === state;
+  const rows = DATA.cube.filter(r => inYear(r) && inState(r));
+  const people = DATA.people.filter(r => inYear(r) && inState(r));
+  const all = total(rows), on = score(rows.filter(r => r[2] === 0)), late = score(rows.filter(r => r[2] > 0));
+  const buyers = sum(people, r => r[2]), back = sum(people, r => r[3]);
+  const f = v => v == null ? "–" : v.toFixed(2);
+  tiles("t1", [
+    ["Delivered orders", num(all.orders), num(all.late) + " arrived late"],
+    ["Late deliveries", pct(all.late, all.orders), all.late ? "On average " + (all.days / all.late).toFixed(1) + " days late" : "No late orders"],
+    ["Average review, late orders", f(late.avg), "Compared with " + f(on.avg) + " when on time"],
+    ["Customers who ordered again", pct(back, buyers), num(back) + " of " + num(buyers) + " first-time buyers"],
+  ]);
+
+  // Late rate by month
+  const byMonth = groupBy(rows, 0), months = [];
+  for (let y = 2016, m = 10; y < 2018 || m <= 8; m === 12 ? (y++, m = 1) : m++) months.push(y + "-" + String(m).padStart(2, "0"));
+  const shown = months.filter(inYear2 => !year || inYear2.startsWith(year));
+  const md = shown.map(m => { const t = total(byMonth.get(m) || []); return { m, ...t, rate: t.orders >= MIN_MONTH ? 100 * t.late / t.orders : null }; });
+  const rates = md.map(d => d.rate), top = rates.some(v => v != null) ? Math.max(...rates.filter(v => v != null)) : 0;
+  // Label the two highest months that are not next to each other
+  const order = rates.map((v, i) => [v, i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
+  const peaks = order.length ? [order[0][1]] : [];
+  const second = order.find(x => peaks.length && Math.abs(x[1] - peaks[0]) > 2 && x[0] > order[0][0] / 2);
+  if (second) peaks.push(second[1]);
+  card("c-month", "Late deliveries by month ordered", "Share of delivered orders that arrived late. Months with fewer than " + MIN_MONTH + " orders are left out.",
+    (b, W) => lines(b, W, 250, md.length, [{ color: "--s1", points: rates, labels: peaks }], niceMax(top * 1.08),
+      md.map((d, i) => [i, d.m]).filter(t => W < 600 ? /-(01|07)$/.test(t[1]) : /-(01|04|07|10)$/.test(t[1])).map(t => [t[0], monthName(t[1])]),
+      v => (v % 1 ? v.toFixed(1) : v) + "%",
+      i => [monthName(md[i].m), md[i].rate == null ? ["Too few orders (" + num(md[i].orders) + ")"] : ["Late: " + md[i].rate.toFixed(1) + "%", num(md[i].late) + " of " + num(md[i].orders) + " orders"]]),
+    ["Month", "Orders", "Late orders", "Late"], md.filter(d => d.rate != null).map(d => [monthName(d.m), num(d.orders), num(d.late), d.rate.toFixed(1) + "%"]));
+
+  // Review score by delay
+  const byGroup = groupBy(rows, 2);
+  const gd = GROUPS.map((name, i) => ({ name, ...score(byGroup.get(i) || []) })).filter(g => g.n);
+  card("c-score", "Average review by days late", "Reviews run from 1 to 5 stars.",
+    (b, W) => hbars(b, W, gd.map(g => ({ name: g.name, value: g.avg, label: g.avg.toFixed(2), on: g.name !== "On time" ? undefined : false,
+      tip: [g.avg.toFixed(2) + " stars on average", pct(g.low, g.n) + " gave 1 or 2 stars", num(g.n) + " reviewed orders"] })), 5, 84, 44),
+    ["Delivery", "Reviewed orders", "Average review", "1 or 2 stars"], gd.map(g => [g.name, num(g.n), g.avg.toFixed(2), pct(g.low, g.n)]));
+
+  // States keep their full list, so the selected state can be compared with the rest
+  const need = year ? MIN_STATE / 2 : MIN_STATE;
+  const sd = [...groupBy(DATA.cube.filter(inYear), 1)].map(([s, r]) => ({ s, ...total(r) })).filter(d => d.orders >= need || d.s === state)
+    .sort((a, b) => b.late / b.orders - a.late / a.orders);
+  let bars = sd.slice(0, 10);
+  if (state && !bars.some(d => d.s === state)) bars = sd.slice(0, 9).concat(sd.filter(d => d.s === state));
+  card("c-state", "States with the most late deliveries", "Share of orders that arrived late. The 10 highest of the states with " + need + " orders or more.",
+    (b, W) => hbars(b, W, bars.map(d => ({ name: d.s, value: 100 * d.late / d.orders, label: pct(d.late, d.orders), on: !state || d.s === state,
+      tip: [pct(d.late, d.orders) + " late", num(d.late) + " of " + num(d.orders) + " orders"] })), Math.max(...bars.map(d => 100 * d.late / d.orders), 1), 34, 22),
+    ["State", "Orders", "Late orders", "Late"], sd.map(d => [d.s, num(d.orders), num(d.late), pct(d.late, d.orders)]));
+}
+
+// ---------- page 2 ----------
+// seller row: code, state, orders, late, late handovers, late handovers that arrived late,
+// reviewed, score total, on-time handovers, on-time handovers that arrived late
+let sortBy = 3, sortDown = true;
+const COLS = [
+  ["Seller", s => s[0], s => s[0]], ["State", s => s[1], s => s[1]], ["Orders", s => s[2], s => num(s[2])],
+  ["Late orders", s => s[3], s => num(s[3])], ["Late", s => s[3] / s[2], s => pct(s[3], s[2])],
+  ["Handed over late", s => s[4] / s[2], s => pct(s[4], s[2])],
+  ["Average review", s => s[6] ? s[7] / s[6] : 0, s => s[6] ? (s[7] / s[6]).toFixed(2) : "–"],
+];
+
+function renderSellers() {
+  const state = $("sstate").value, min = +$("minorders").value;
+  const list = DATA.sellers.filter(s => (!state || s[1] === state) && s[2] >= min);     // already sorted by late orders
+  const orders = sum(list, s => s[2]), late = sum(list, s => s[3]);
+  let a = 0, b = 0;
+  const curve = list.map((s, i) => { a += s[3]; b += s[2]; return { n: i + 1, late: 100 * a / (late || 1), orders: 100 * b / orders }; });
+  const half = late ? curve.find(c => c.late >= 50) : null;
+  const risky = list.filter(s => s[2] >= 50 && s[3] / s[2] >= .15);
+  tiles("t2", [
+    ["Sellers", num(list.length), num(orders) + " delivered orders"],
+    ["Sellers behind half of late orders", half ? num(half.n) : "–", half ? "They also ship " + half.orders.toFixed(0) + "% of all orders" : "No late orders"],
+    ["Large sellers with a high late rate", num(risky.length), "50 orders or more, and 15% or more late"],
+    ["Share of late orders from those sellers", pct(sum(risky, s => s[3]), late), num(sum(risky, s => s[3])) + " of " + num(late) + " late orders"],
+  ]);
+
+  const pts = curve.slice(0, 500), marks = [1, 10, 25, 50, 98, 200, 300, 400, 500];
+  const step = pts.length > 200 ? 100 : pts.length > 60 ? 25 : pts.length > 20 ? 10 : 5;
+  card("c-curve", "How concentrated late orders are", "Sellers ranked by number of late orders" + (list.length > 500 ? ". First 500 shown." : "."),
+    (body, W) => {
+      body.innerHTML = '<div class="legend"><span><i style="background:var(--s1)"></i>Share of late orders</span><span><i style="background:var(--s2)"></i>Share of all orders</span></div>';
+      lines(body, W, 250, pts.length, [{ color: "--s2", points: pts.map(p => p.orders) }, { color: "--s1", points: pts.map(p => p.late) }], 100,
+        pts.map((p, i) => [i, p.n]).filter(t => t[1] % step === 0 || t[1] === 1).map(t => [t[0], t[1]]), v => v + "%",
+        i => ["Top " + num(pts[i].n) + (i ? " sellers" : " seller"), [pts[i].late.toFixed(1) + "% of late orders", pts[i].orders.toFixed(1) + "% of all orders"]]);
+    },
+    ["Top sellers", "Share of late orders", "Share of all orders"],
+    late ? marks.filter(m => m <= pts.length).map(m => [m, pts[m - 1].late.toFixed(1) + "%", pts[m - 1].orders.toFixed(1) + "%"]) : []);
+
+  const ho = sum(list, s => s[4]), hl = sum(list, s => s[5]), to = sum(list, s => s[8]), tl = sum(list, s => s[9]);
+  const hd = [["Handed over late", ho, hl], ["Handed over on time", to, tl]].filter(d => d[1]);
+  card("c-hand", "Late deliveries by seller handover",
+    "Share of orders that arrived late, by whether the seller met the shipping limit.",
+    (body, W) => {
+      hbars(body, W, hd.map(d => ({ name: d[0], value: 100 * d[2] / d[1], label: pct(d[2], d[1]),
+        tip: [pct(d[2], d[1]) + " arrived late", num(d[2]) + " of " + num(d[1]) + " orders", pct(d[2], late) + " of all late orders"] })), Math.max(...hd.map(d => 100 * d[2] / d[1]), 1), 136, 52);
+      if (late) body.insertAdjacentHTML("beforeend", '<p style="margin-top:18px">' + (hl < tl
+        ? "Most late orders, " + pct(tl, late, 0) + ", were handed over on time. Those delays came later, in transport, or the promised date was too tight."
+        : "Most late orders, " + pct(hl, late, 0) + ", were handed over late by the seller.") + "</p>");
+    },
+    ["Seller handover", "Orders", "Late orders", "Late", "Share of all late orders"], hd.map(d => [d[0], num(d[1]), num(d[2]), pct(d[2], d[1]), pct(d[2], late)]));
+
+  const key = COLS[sortBy][1];
+  const sorted = [...list].sort((x, y) => { const p = key(x), q = key(y); return (p < q ? -1 : p > q ? 1 : 0) * (sortDown ? -1 : 1); });
+  $("c-table").innerHTML = '<div class="card-head"><div><h2>Seller list</h2><p>Select a column name to sort. ' +
+    (sorted.length > 100 ? "First 100 of " + num(sorted.length) + " sellers shown." : num(sorted.length) + (sorted.length === 1 ? " seller." : " sellers.")) + '</p></div></div><div class="scroll"><table><thead><tr>' +
+    COLS.map((c, i) => `<th aria-sort="${i === sortBy ? (sortDown ? "descending" : "ascending") : "none"}"><button data-c="${i}">${c[0]}${i === sortBy ? (sortDown ? " ↓" : " ↑") : ""}</button></th>`).join("") +
+    "</tr></thead><tbody>" + sorted.slice(0, 100).map(s => "<tr>" + COLS.map(c => "<td>" + c[2](s) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+  $("c-table").querySelectorAll("th button").forEach(t => t.onclick = () => {
+    const c = +t.dataset.c;
+    if (c === sortBy) sortDown = !sortDown; else { sortBy = c; sortDown = c > 1; }
+    renderSellers();
+    $("c-table").querySelector(`[data-c="${c}"]`).focus();
+  });
+}
+
+// ---------- page setup ----------
+function render() { hideTip(); $("delivery").hidden ? renderSellers() : renderDelivery(); }
+const options = (id, values) => values.forEach(v => $(id).add(new Option(v, v)));
+options("state", [...new Set(DATA.cube.map(r => r[1]))].sort());
+options("sstate", [...new Set(DATA.sellers.map(r => r[1]))].sort());
+["year", "state", "sstate", "minorders"].forEach(id => $(id).onchange = render);
+document.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => {
+  $(b.dataset.reset).querySelectorAll("select").forEach(s => s.selectedIndex = 0);
+  render();
+});
+document.querySelectorAll("[data-page]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-page]").forEach(x => { x.setAttribute("aria-selected", x === b); $(x.dataset.page).hidden = x !== b; });
+  render();
+});
+const isDark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+const themeText = () => $("theme").textContent = isDark() ? "Light mode" : "Dark mode";
+$("theme").onclick = () => { document.documentElement.dataset.theme = isDark() ? "light" : "dark"; themeText(); };
+themeText();
+let wait;
+addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(render, 120); });
+render();
+</script>
+</body>
+</html>
